@@ -3,8 +3,8 @@
 Static personal website (hvalec.com). Three independent frontend projects, each built on its own, assembled into one shared `dist/` for serving:
 
 - **`main/`** — the Jekyll site (hvalec.com itself). Fully static, no client-side JavaScript.
-- **`profile/`** — `/profile` (formerly `karl/`, formerly its own site, mstr.hvalec.com / mstr-site repo), the non-professional counterpart. Separate Node-based static build (own `package.json`, `src/`, `partials/`, `scripts/`). The homepage itself (`profile/site/`) is a prerendered Astro app — see `profile/README.md`. Everything else under it (logs, recipes, shelves, changelog, uses, secret, 404) is still the original bundler-free static build with client-side JS for its own widgets (theme toggle, copy-code, easter egg).
-- **`admin/`** — `/admin`, the admin panel (Spotify/Xbox/Steam/PSN/Discord connections, device tokens, and the growing Habits/Collections/etc. tabs). Alpine.js (the CSP-safe build — see `admin/src/index.html`'s CSP meta tag), no bundler. See `admin/README.md`.
+- **`profile/`** — `/profile` (formerly `karl/`, formerly its own site, mstr.hvalec.com / mstr-site repo), the non-professional counterpart. Separate Node-based static build (own `package.json`, `src/`, `partials/`, `scripts/`). The homepage itself (`/profile`) is a static redirect (`profile/src/index.html`) to https://commonplace.hvalec.com/. Everything else under it (logs, recipes, shelves, changelog, uses, secret, 404, plus the shared `assets/` that admin's favicons load from) is still built and served at its old URLs as the original bundler-free static build with client-side JS for its own widgets (theme toggle, copy-code, easter egg).
+- **`admin/`** — `/admin`, the admin panel (Spotify/Xbox/Steam/PSN/Discord connections, device tokens). Vanilla JS, no bundler. See `admin/README.md`.
 
 Each project builds into its own `dist/` and knows nothing about the other two — `main/` doesn't exclude or embed `profile/`/`admin/` the way it used to, they're just separate sibling folders. The root `package.json` is purely an orchestrator: it runs each project's own build, then copies `profile/dist` → `dist/profile` and `admin/dist` → `dist/admin`, so the final `dist/` at the repo root is what actually gets served, matching the site's real URL structure (`/`, `/profile`, `/admin`).
 
@@ -17,7 +17,7 @@ API_BASE_URL=http://localhost:4000 npm run build:dev
 npx serve dist -l 3000
 ```
 
-(`API_BASE_URL` normally comes from Doppler per-project — see `profile/README.md` / `admin/README.md`. The placeholder above is only for previewing pages that don't need the API.)
+(Only `admin`'s build needs `API_BASE_URL`; it normally comes from Doppler — see `admin/README.md`. The placeholder above is only for previewing pages that don't need the API. `main` and `profile` need no secrets.)
 
 To iterate on just one project, work inside it directly (e.g. `cd profile && npm run dev`) — no need to rebuild the other two while doing so. Run the root build again when you want to check how it all fits together.
 
@@ -49,6 +49,6 @@ Publish Directory: `/dist`
 
 `nixpacks.toml` adds `chromium` (plus `fontconfig`/`dejavu_fonts`) so the PDF script has a browser to drive, `nodejs_22` so `profile`'s and `admin`'s builds can run, and now explicitly adds `ruby_3_3` + `bundler` — previously nixpacks auto-detected Ruby from a root-level `Gemfile`, but that now lives in `main/`, so auto-detection no longer fires and Ruby has to be requested explicitly.
 
-`profile`'s and `admin`'s builds each need their own `DOPPLER_TOKEN` env var on this Coolify app (service tokens scoped to their own Doppler projects) to resolve `API_BASE_URL` and any other secrets at build time — see `profile/README.md` / `admin/README.md`.
+Only `admin`'s build needs a `DOPPLER_TOKEN` env var on this Coolify app, to resolve `API_BASE_URL` at build time — see `admin/README.md`. `profile` no longer uses Doppler, so its old `DOPPLER_TOKEN` is unused and can be retired by the owner. `profile` does need `DEPLOY_ENV=production` set on this Coolify app, or its draft posts get published — see `profile/README.md`.
 
 **Action needed:** the Coolify Build Command and Publish Directory for the production `personal-site` app still have the old pre-split values and need updating to the ones above — I didn't change them myself since that's live deploy config. `ADMIN_REDIRECT_URL` (a Doppler secret used by `hvalec-api` for the post-login redirect) also needs updating from wherever it currently points (`.../karl/admin`, the old pre-split path — unaffected by the later `karl/` → `profile/` rename since that value lives in Doppler, not this repo) to `.../admin`, in the production Doppler config, or logging into `/admin` will redirect somewhere that no longer exists.
